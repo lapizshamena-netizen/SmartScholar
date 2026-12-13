@@ -1,13 +1,13 @@
 
 package com.scc.ui;
 
+import com.scc.dao.ApplicationDao;
 import com.scc.dao.ActivityLogDao;
 import com.scc.dao.ScholarshipDao;
 import com.scc.dao.UserDao;
 import com.scc.model.User;
 
 import java.util.Scanner;
-
 public class Authentication {
 
     private final UserDao userDao;
@@ -225,7 +225,9 @@ public class Authentication {
 
             case "STUDENT" -> new RoleMenu(
                     scanner,
-                    "STUDENT"
+                    scholarshipDao,
+                    new ApplicationDao(),
+                    new ActivityLogDao()
             ).display(user);
 
             default -> System.out.println(
