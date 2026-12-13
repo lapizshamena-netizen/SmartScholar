@@ -11,6 +11,7 @@ import com.scc.model.Application;
 import java.util.List;
 import java.util.Scanner;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 
 public class RoleMenu {
@@ -223,6 +224,36 @@ public class RoleMenu {
             System.out.println("\nApplication submitted successfully!");
             System.out.println("Application Status: PENDING");
 
+            // Find the newly saved application
+            List<Application> applications =
+                    applicationDao.getApplicationsByStudent(
+                            user.userId()
+                    );
+
+            Application receiptApplication = null;
+
+            for (Application a : applications) {
+
+                if (a.scholarshipId() == scholarshipId
+                        && Math.abs(a.gpaSubmitted() - gpa) < 0.0001) {
+
+                    if (receiptApplication == null
+                            || a.applicationId() > receiptApplication.applicationId()) {
+
+                        receiptApplication = a;
+                    }
+                }
+            }
+
+            // Display transaction receipt
+            printApplicationReceipt(
+                    user,
+                    selected,
+                    gpa,
+                    receiptApplication
+            );
+
+            // Record activity in audit logs
             activityLogDao.logAction(
                     user.userId(),
                     "APPLICATION_SUBMITTED",
@@ -235,6 +266,52 @@ public class RoleMenu {
 
             System.out.println("Application submission failed.");
         }
+    }
+
+    // PRINT APPLICATION TRANSACTION RECEIPT
+    private void printApplicationReceipt(
+            User user,
+            Scholarship scholarship,
+            double gpa,
+            Application application
+    ) {
+
+        System.out.println("\n");
+        System.out.println("==================================================");
+        System.out.println("             SMARTSCHOLAR CLI");
+        System.out.println("          APPLICATION RECEIPT");
+        System.out.println("==================================================");
+
+        System.out.println("Application ID     : "
+                + (application != null
+                ? application.applicationId()
+                : "Check My Applications"));
+
+        System.out.println("Student Name       : " + user.fullName());
+        System.out.println("Student Email      : " + user.email());
+
+        System.out.println("--------------------------------------------------");
+
+        System.out.println("Scholarship ID     : " + scholarship.scholarshipId());
+        System.out.println("Scholarship Title  : " + scholarship.title());
+        System.out.printf("Grant Amount       : PHP %.2f%n",
+                scholarship.grantAmount());
+
+        System.out.printf("Submitted GPA      : %.2f%n", gpa);
+
+        System.out.println("Application Status : PENDING");
+
+        System.out.println("Submission Date    : "
+                + (application != null
+                ? application.submissionDate()
+                : LocalDateTime.now().toString()));
+
+        System.out.println("--------------------------------------------------");
+        System.out.println("Your application has been recorded successfully.");
+        System.out.println("Please wait for administrator evaluation.");
+        System.out.println("==================================================");
+        System.out.println("       THANK YOU FOR USING SMARTSCHOLAR!");
+        System.out.println("==================================================");
     }
 
     // VIEW STUDENT APPLICATIONS

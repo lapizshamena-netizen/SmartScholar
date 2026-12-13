@@ -5,6 +5,7 @@ import com.scc.dao.ActivityLogDao;
 import com.scc.dao.ScholarshipDao;
 import com.scc.dao.UserDao;
 import com.scc.model.ActivityLog;
+import com.scc.model.Scholarship;
 import com.scc.model.User;
 
 import java.util.List;
@@ -22,7 +23,6 @@ public class AdminMenu {
             ScholarshipDao scholarshipDao,
             Scanner scanner
     ) {
-
         this.userDao = userDao;
         this.scholarshipDao = scholarshipDao;
         this.scanner = scanner;
@@ -49,9 +49,10 @@ public class AdminMenu {
             System.out.println("5. Update User Role / Status");
             System.out.println("6. Delete User Account");
             System.out.println("7. View System Audit Logs");
-            System.out.println("8. Logout");
+            System.out.println("8. Create New Scholarship");
+            System.out.println("9. Logout");
             System.out.println("==========================================");
-            System.out.print("Choose an option (1-8): ");
+            System.out.print("Choose an option (1-9): ");
 
             switch (scanner.nextLine().trim()) {
 
@@ -69,13 +70,92 @@ public class AdminMenu {
 
                 case "7" -> viewAuditLogs();
 
-                case "8" -> {
+                case "8" -> createScholarship(admin);
+
+                case "9" -> {
                     running = false;
                     System.out.println("Admin logged out successfully.");
                 }
 
                 default -> System.out.println("Invalid option.");
             }
+        }
+    }
+
+    // ======================================
+    // CREATE NEW SCHOLARSHIP
+    // ======================================
+
+    private void createScholarship(User admin) {
+
+        System.out.println("\n========== CREATE NEW SCHOLARSHIP ==========");
+
+        System.out.print("Scholarship Title: ");
+        String title = scanner.nextLine().trim();
+
+        System.out.print("Description: ");
+        String description = scanner.nextLine().trim();
+
+        try {
+
+            System.out.print("Grant Amount: ");
+            double grantAmount = Double.parseDouble(scanner.nextLine().trim());
+
+            System.out.print("Minimum GPA: ");
+            double minGpa = Double.parseDouble(scanner.nextLine().trim());
+
+            System.out.print("Available Slots: ");
+            int slots = Integer.parseInt(scanner.nextLine().trim());
+
+            System.out.print("Deadline (YYYY-MM-DD): ");
+            String deadline = scanner.nextLine().trim();
+
+            if (title.isBlank()
+                    || grantAmount < 0
+                    || minGpa < 0
+                    || slots <= 0
+                    || deadline.isBlank()) {
+
+                System.out.println("Invalid scholarship details.");
+                return;
+            }
+
+            Scholarship scholarship = new Scholarship(
+                    0,
+                    title,
+                    description,
+                    grantAmount,
+                    minGpa,
+                    slots,
+                    deadline,
+                    admin.userId()
+            );
+
+            if (scholarshipDao.insertScholarship(scholarship)) {
+
+                System.out.println("\n==========================================");
+                System.out.println("SCHOLARSHIP CREATED SUCCESSFULLY!");
+                System.out.println("==========================================");
+                System.out.println("Title: " + title);
+                System.out.println("Grant Amount: " + grantAmount);
+                System.out.println("Minimum GPA: " + minGpa);
+                System.out.println("Available Slots: " + slots);
+                System.out.println("Deadline: " + deadline);
+
+                activityLogDao.logAction(
+                        admin.userId(),
+                        "SCHOLARSHIP_CREATED",
+                        "Admin created scholarship: " + title
+                );
+
+            } else {
+
+                System.out.println("Failed to create scholarship.");
+            }
+
+        } catch (NumberFormatException e) {
+
+            System.out.println("Invalid number. Please enter valid numeric values.");
         }
     }
 
@@ -183,10 +263,7 @@ public class AdminMenu {
             return;
         }
 
-        if (userDao.updateUserStatus(
-                selected.email(),
-                "APPROVED"
-        )) {
+        if (userDao.updateUserStatus(selected.email(), "APPROVED")) {
 
             boolean logged = activityLogDao.logAction(
                     admin.userId(),
@@ -197,8 +274,7 @@ public class AdminMenu {
             );
 
             System.out.println(
-                    selected.fullName()
-                            + " has been APPROVED successfully."
+                    selected.fullName() + " has been APPROVED successfully."
             );
 
             if (!logged) {
@@ -269,10 +345,7 @@ public class AdminMenu {
             }
         }
 
-        if (name.isBlank()
-                || email.isBlank()
-                || password.isBlank()) {
-
+        if (name.isBlank() || email.isBlank() || password.isBlank()) {
             System.out.println("All required fields must be completed.");
             return;
         }
@@ -396,11 +469,7 @@ public class AdminMenu {
             return;
         }
 
-        if (userDao.updateUserRoleAndStatus(
-                userId,
-                newRole,
-                newStatus
-        )) {
+        if (userDao.updateUserRoleAndStatus(userId, newRole, newStatus)) {
 
             boolean logged = activityLogDao.logAction(
                     admin.userId(),
@@ -469,8 +538,6 @@ public class AdminMenu {
             return;
         }
 
-        // Log BEFORE deletion so the audit record is retained
-        // even if the account is deleted successfully.
         if (userDao.deleteUserById(userId)) {
 
             boolean logged = activityLogDao.logAction(
@@ -566,12 +633,10 @@ public class AdminMenu {
             return;
         }
 
-        List<ActivityLog> logs =
-                activityLogDao.getLogsByUserId(userId);
+        List<ActivityLog> logs = activityLogDao.getLogsByUserId(userId);
 
         System.out.println(
-                "\n========== LOGS FOR USER ID "
-                        + userId + " =========="
+                "\n========== LOGS FOR USER ID " + userId + " =========="
         );
 
         printLogHeader();
